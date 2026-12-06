@@ -1,25 +1,37 @@
+
 from fastapi import FastAPI
 
 from backend.app.core.config import settings
-from backend.app.presentation.routers import (
-    cash_flow,
-    exchange_rate,
-    forecasting,
-    health,
-)
+from backend.app.core.logging_config import configure_logging
+
+from backend.app.presentation.routers.cash_flow import router as cash_flow_router
+from backend.app.presentation.routers.exchange_rate import router as exchange_rate_router
+from backend.app.presentation.routers.forecasting import router as forecasting_router
+from backend.app.presentation.routers.health import router as health_router
+from backend.app.presentation.routers.integrations import router as integrations_router
+from backend.app.presentation.routers.rag import router as rag_router
+
+
+configure_logging()
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Treasury Intelligence Platform API",
     version=settings.APP_VERSION,
+    description="HazineAI - Treasury Intelligence Platform"
 )
 
-app.include_router(health.router)
-app.include_router(cash_flow.router)
-app.include_router(exchange_rate.router)
-app.include_router(forecasting.router)
+# API Router kayıtları
+app.include_router(health_router)
+app.include_router(cash_flow_router)
+app.include_router(forecasting_router)
+app.include_router(exchange_rate_router)
+app.include_router(rag_router)
+app.include_router(integrations_router)
 
 
-@app.get("/", tags=["Root"])
+@app.get("/")
 def root():
-    return {"message": f"{settings.APP_NAME} API is running"}
+    return {
+        "application": settings.APP_NAME,
+        "status": "running"
+    }

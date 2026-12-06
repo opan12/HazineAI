@@ -1,216 +1,224 @@
-HazineAI
+# HazineAI
 
-# HazineAI – Treasury Intelligence Platform
+HazineAI, nakit akışı verilerini API ve dashboard üzerinden sunan; CSV belgeleri üzerinde embedding, ChromaDB ve retrieval tabanlı RAG işlemleri gerçekleştiren bir treasury intelligence projesidir.
 
-**HazineAI**, finansal nakit akışının izlenmesi, döviz kurlarının takip edilmesi ve hazine yönetimi süreçlerinin veri odaklı analiz edilmesi amacıyla geliştirilen bir Treasury Intelligence Platform projesidir.
+## Teknolojiler
 
-Proje; finansal veri entegrasyonu, veri analizi, tahminleme ve karar destek mekanizmalarını tek bir platform altında birleştirmeyi hedeflemektedir.
+- Python 3.11
+- FastAPI
+- SQL Server
+- SQLAlchemy ORM/Core
+- Streamlit
+- Sentence Transformers
+- ChromaDB
+- n8n (opsiyonel TCMB veri akışı)
 
-## 🎯 Project Overview
+## Mimari
 
-HazineAI, hazine yönetimi süreçlerinde kullanılan finansal verileri merkezi bir yapıda toplayarak anlamlı analizlere dönüştürmeyi amaçlar.
-
-Projenin temel hedefleri:
-
-- Günlük nakit giriş ve çıkışlarının izlenmesi
-- Net nakit akışının hesaplanması
-- Döviz kurlarının TCMB üzerinden alınması
-- Finansal KPI'ların oluşturulması
-- Nakit akış verilerinin görselleştirilmesi
-- İlerleyen aşamalarda yapay zekâ destekli tahminleme ve anomali tespiti yapılması
-
-## 🛠️ Technologies
-
-| Technology | Usage |
-|---|---|
-| Python | Backend and data processing |
-| Microsoft SQL Server | Financial data storage |
-| SQLAlchemy | Database connection |
-| PyODBC | SQL Server connectivity |
-| Pandas | Data analysis and manipulation |
-| NumPy | Numerical operations |
-| Streamlit | Interactive dashboard |
-| Plotly | Data visualization |
-| FastAPI | Planned backend API |
-| Scikit-learn | Planned machine learning models |
-| Statsmodels | Planned time series analysis |
-| SHAP | Planned model explainability |
-
-## 🏗️ Project Structure
+Proje Clean Architecture yaklaşımına göre katmanlanmıştır:
 
 ```text
-HazineAI/
-│
-├── backend/
-│   └── # Backend API development
-│
-├── dashboard/
-│   └── app.py
-│
-├── database/
-│   ├── database.py
-│   ├── read_data.py
-│   └── tcmb.py
-│
-├── data/
-│
-├── ml/
-│   └── # Machine learning modules
-│
-├── notebooks/
-│
-├── tests/
-│
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
+backend/app/
+├── domain/          # Entity ve repository sözleşmeleri
+├── application/     # Use case ve uygulama servisleri
+├── infrastructure/  # SQL Server, ChromaDB ve harici servisler
+├── presentation/    # FastAPI router ve Pydantic şemaları
+└── core/            # Ayarlar ve loglama
 ```
 
-## 📊 Current Features
-
-### 1. SQL Server Integration
-
-- Microsoft SQL Server bağlantısı
-- Finansal verilerin veritabanından okunması
-- Parametreli SQL sorguları
-- Tarih ve para birimine göre filtreleme
-- Günlük nakit akışı verilerinin gruplanması
-
-### 2. TCMB Exchange Rate Integration
-
-TCMB günlük XML veri kaynağı kullanılarak döviz kurları alınmaktadır.
-
-Desteklenen para birimleri:
-
-- USD
-- EUR
-
-Alınan veriler:
-
-- Forex buying rate
-- Forex selling rate
-- Currency unit
-- Publication date
-
-**Note:** TCMB tarafından yayımlanan günlük gösterge niteliğindeki kurlar kullanılmaktadır. Bu veriler anlık piyasa fiyatları değildir.
-
-### 3. Financial Dashboard
-
-Streamlit üzerinden geliştirilen dashboard ile:
-
-- Günlük nakit girişleri
-- Günlük nakit çıkışları
-- Net nakit akışı
-- Tarih aralığı filtreleme
-- Para birimi filtreleme
-- Finansal veri görselleştirme
-
-özellikleri sunulmaktadır.
-
-## 💰 Financial Calculation
-
-Net cash flow calculation:
-
-```python
-net_cash_flow = total_inflow - total_outflow
-```
-
-Daily closing balance:
-
-```python
-closing_balance = (
-    opening_balance
-    + total_inflow
-    - total_outflow
-)
-```
-
-Bu hesaplamalar finansal verilerin analiz edilmesinde temel göstergeler olarak kullanılmaktadır.
-
-## ⚙️ Installation
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/HazineAI.git
-```
-
-```bash
-cd HazineAI
-```
-
-### 2. Create virtual environment
-
-```bash
-python -m venv venv
-```
-
-### 3. Activate virtual environment
+## Kurulum
 
 Windows PowerShell:
 
 ```powershell
+cd C:\Users\Casper\Desktop\HazineAI
+py -3.11 -m venv venv
 .\venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-```bash
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-### 5. Configure environment variables
+`.env` içindeki SQL Server ayarlarını kendi ortamına göre düzenle. Gerçek secret değerlerini Git'e veya sohbet mesajlarına ekleme.
 
-Project root directory içerisinde `.env` dosyası oluşturun.
+SQL Server için ODBC Driver 17 veya uyumlu bir sürücü gerekir.
 
-Örnek:
+## Konfigürasyon
 
-```dotenv
-DB_SERVER=YOUR_SQL_SERVER
+Temel ayarlar [.env.example](.env.example) dosyasındadır:
+
+```env
+APP_NAME=HazineAI
+APP_VERSION=1.0.0
+
+DB_SERVER=DESKTOP-SU9KRL2
 DB_NAME=HazineAI
 DB_DRIVER=ODBC Driver 17 for SQL Server
 DB_TRUSTED_CONNECTION=yes
 DB_ENCRYPT=yes
 DB_TRUST_SERVER_CERTIFICATE=yes
 DB_CONNECTION_TIMEOUT=30
+
+RAG_DOCUMENTS_PATH=data/documents
+RAG_CHUNK_SIZE=800
+RAG_CHUNK_OVERLAP=120
+RAG_EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+RAG_COLLECTION_NAME=hazineai_cash_flow
+RAG_VECTOR_STORE_PATH=data/vector_store
+RAG_TOP_K=5
 ```
 
-SQL Server bağlantı ayarlarınızı kendi ortamınıza göre düzenleyin.
+TCMB ve n8n ayarları:
 
-Windows Authentication kullanıldığında SQL Server erişim yetkilerinin ilgili Windows kullanıcısına verilmesi gerekir.
+```env
+TCMB_RATES_URL=https://www.tcmb.gov.tr/kurlar/today.xml
+N8N_WEBHOOK_SECRET=
+```
 
-### 6. Run the dashboard
+## API'yi çalıştırma
 
-```bash
+Proje kök dizininden:
+
+```powershell
+python -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+Dokümantasyon ve temel endpoint'ler:
+
+- Swagger: `http://127.0.0.1:8000/docs`
+- Health: `http://127.0.0.1:8000/health`
+- Cash flow: `GET /api/cash-flow/`
+- Exchange rates: `GET /api/exchange-rates/`
+- RAG indexing: `POST /api/rag/index/cash-flow`
+- RAG query: `POST /api/rag/query`
+- n8n TCMB webhook: `POST /api/integrations/n8n/tcmb-rates`
+
+Cash flow örneği:
+
+```text
+/api/cash-flow/?start_date=2026-11-27&end_date=2026-12-02&currency=TRY
+```
+
+## Streamlit dashboard
+
+Önce FastAPI'yi başlat. Ayrı bir terminalde:
+
+```powershell
 python -m streamlit run dashboard/app.py --server.port 8502
 ```
 
-Dashboard:
+Dashboard: `http://localhost:8502`
+
+Dashboard özellikleri:
+
+- Nakit akışı özeti
+- Günlük nakit akışı grafiği
+- TCMB döviz kuru görünümü
+- CSV'yi yeniden indeksleme
+- RAG sorgusu ve kaynak kayıtları
+
+## CSV ve RAG pipeline
+
+Varsayılan belge kaynağı:
 
 ```text
-http://localhost:8502
+data/documents/cash_flow_transactions.csv
 ```
 
-## 🔮 Planned Features
+Pipeline:
 
-- FastAPI backend development
-- Automated financial data pipelines
-- Cash flow forecasting (7, 30 and 90 days)
-- Machine learning-based anomaly detection
-- Scenario analysis
-- Model performance evaluation
-- MAE, RMSE and MAPE metrics
-- Backtesting and data leakage checks
-- SHAP-based model explainability
-- AI-powered financial analyst
+```text
+CSV
+ ↓
+DocumentService
+ ↓
+ChunkingService
+ ↓
+EmbeddingService
+ ↓
+ChromaStore
+ ↓
+RagService
+ ↓
+FastAPI / Streamlit
+```
 
-## 🔐 Security Notes
+CSV satırları belgeye dönüştürülür ve tarih, ay, kategori, alt kategori, işlem tipi ve finansal alanlar metadata olarak saklanır. Türkçe ay ve kategori ifadeleriyle metadata filtreleme desteklenir.
 
-- Environment variables are stored in `.env`.
-- Sensitive configuration files should not be committed.
-- SQL queries use parameterized inputs.
-- Financial data access should follow the principle of least privilege.
-- Demo data should not be interpreted as real financial or banking data.
+İndeksleme:
+
+```text
+POST /api/rag/index/cash-flow
+```
+
+Sorgu örneği:
+
+```json
+{
+  "query": "Ocak ayında müşteri tahsilatı ne kadar?",
+  "top_k": 5
+}
+```
+
+Mevcut RAG retrieval ve yapılandırılmış özet cevap üretir. Harici bir LLM ile serbest biçimli cevap üretimi henüz zorunlu bir bileşen değildir.
+
+## SQL Server beklentisi
+
+Cash flow repository'si şu tabloyu bekler:
+
+```text
+dbo.cash_transactions
+```
+
+Beklenen kolonlar:
+
+- `transaction_date`
+- `currency`
+- `direction` (`IN` veya `OUT`)
+- `amount`
+
+Repository sorgusu SQLAlchemy Core ile oluşturulur; Python içinde ham SQL metni kullanılmaz. Mevcut SQL Server bağlantı ayarları değiştirilmez.
+
+TCMB kurlarının yazıldığı tablo:
+
+```text
+dbo.exchange_rates
+```
+
+## n8n entegrasyonu (opsiyonel)
+
+n8n, TCMB XML verisini alıp HazineAI webhook'una gönderebilir. Kurulum ayrıntıları [n8n/README.md](n8n/README.md) dosyasındadır.
+
+Endpoint:
+
+```text
+POST http://host.docker.internal:8000/api/integrations/n8n/tcmb-rates
+```
+
+Header:
+
+```text
+X-N8N-Webhook-Secret: <N8N_WEBHOOK_SECRET ile aynı değer>
+```
+
+n8n entegrasyonu kullanılmayacaksa `N8N_WEBHOOK_SECRET` boş bırakılabilir.
+
+## Testler
+
+```powershell
+python -m pytest tests -q
+```
+
+Testler SQL Server'a bağlanmadan çalışır. Gerçek SQL Server entegrasyon testi için ayrı bir test ortamı ve güvenli bağlantı ayarları gerekir.
+
+## Güvenlik
+
+- `.env` dosyasını Git'e ekleme.
+- API anahtarlarını veya webhook secret'larını commit etme.
+- `data/` klasöründeki finansal verileri paylaşmadan önce maskele.
+- `data/vector_store/` yerel ChromaDB çıktısıdır; üretimde yedekleme ve erişim politikası belirle.
+- n8n webhook secret'ını yalnızca n8n ve HazineAI arasında paylaş.
+- Bu proje finansal karar veya gerçek hazine işlemleri için tek başına kullanılmamalıdır.
+
+
 
 <img width="1890" height="835" alt="image" src="https://github.com/user-attachments/assets/764c9171-7d23-4e70-9d93-78f147a0e22e" />

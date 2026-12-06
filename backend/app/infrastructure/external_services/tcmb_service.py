@@ -2,13 +2,12 @@ from decimal import Decimal
 from urllib.request import urlopen
 from xml.etree import ElementTree
 
-
-TCMB_URL = "https://www.tcmb.gov.tr/kurlar/today.xml"
+from backend.app.core.config import settings
 
 
 def get_tcmb_rates() -> dict[str, dict[str, Decimal]]:
     """TCMB günlük gösterge kurlarını döndürür."""
-    with urlopen(TCMB_URL, timeout=15) as response:
+    with urlopen(settings.TCMB_RATES_URL, timeout=15) as response:
         xml_content = response.read()
 
     root = ElementTree.fromstring(xml_content)
