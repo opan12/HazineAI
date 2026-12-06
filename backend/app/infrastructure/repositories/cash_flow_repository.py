@@ -59,8 +59,11 @@ class CashFlowRepository(CashFlowRepositoryInterface):
 
         filters = [
             transaction_date >= start_date,
-            transaction_date < end_date + timedelta(days=1),
         ]
+        if end_date == date.max:
+            filters.append(transaction_date <= end_date)
+        else:
+            filters.append(transaction_date < end_date + timedelta(days=1))
         if currency is not None:
             filters.append(cash_transactions.c.currency == currency)
 
