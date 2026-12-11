@@ -10,6 +10,7 @@ from backend.app.presentation.routers.forecasting import router as forecasting_r
 from backend.app.presentation.routers.health import router as health_router
 from backend.app.presentation.routers.integrations import router as integrations_router
 from backend.app.presentation.routers.rag import router as rag_router
+from backend.app.presentation.routers.agent import router as agent_router
 
 
 configure_logging()
@@ -27,6 +28,7 @@ app.include_router(forecasting_router)
 app.include_router(exchange_rate_router)
 app.include_router(rag_router)
 app.include_router(integrations_router)
+app.include_router(agent_router)
 
 
 @app.get("/")

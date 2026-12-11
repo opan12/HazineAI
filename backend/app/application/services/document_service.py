@@ -55,18 +55,20 @@ class DocumentService:
             if not content:
                 continue
 
+            transaction_id = str(row.get("Transaction ID", "")).strip()
+            stable_identity = transaction_id or str(row_number)
             digest = hashlib.sha256(
-                f"{source}:{row_number}:{content}".encode("utf-8")
+                f"{stable_identity}:{content}".encode("utf-8")
             ).hexdigest()[:16]
             documents.append(
                 Document(
-                    document_id=f"{path.stem}-{digest}",
+                    document_id=f"{path.stem}-{stable_identity}-{digest}",
                     content=content,
                     metadata={
                         "source": source,
                         "file_name": path.name,
                         "row_number": row_number,
-                        "transaction_id": str(row.get("Transaction ID", "")),
+                        "transaction_id": transaction_id,
                         "date": str(row.get("Date", "")),
                         "month": str(row.get("Month", "")),
                         "quarter": str(row.get("Quarter", "")),

@@ -54,30 +54,51 @@ class RagService:
     def retrieve(self, query: str, *, top_k: int) -> list[dict]:
         query_embedding = self.embedding_service.embed_query(query)
         filters = self._query_filters(query)
-        return self.vector_store.search(
+        results = self.vector_store.search(
             query_embedding,
             top_k=top_k,
             where=self._to_chroma_where(filters),
         )
+        return self._deduplicate_results(results)
 
     def answer_for(self, query: str, results: list[dict]) -> str | None:
         filters = self._query_filters(query)
-        normalized_query = query.casefold()
-        asks_for_amount = any(
-            phrase in normalized_query
-            for phrase in ("ne kadar", "toplam", "kaç", "kac")
-        )
-        if not (asks_for_amount and filters.get("month") and filters.get("subcategory")):
+        if not (filters.get("subcategory") and results):
             return None
-        total_inflow = sum(
-            float(result["metadata"].get("cash_inflow", "0") or 0)
-            for result in results
-        )
+        total_inflow = self._sum_metadata(results, "cash_inflow")
+        total_outflow = self._sum_metadata(results, "cash_outflow")
+        period = f"{filters['month']} döneminde " if filters.get("month") else ""
         return (
-            f"{filters['month']} döneminde {filters['subcategory']} "
-            f"için toplam nakit girişi {total_inflow:.2f} olarak bulundu. "
-            f"Kaynak kayıt sayısı: {len(results)}."
+            f"{period}{filters['subcategory']} için {len(results)} benzersiz "
+            f"benzer kayıt bulundu. Toplam nakit girişi: {total_inflow:.2f}; "
+            f"nakit çıkışı: {total_outflow:.2f}; net: "
+            f"{total_inflow - total_outflow:.2f}."
         )
+
+    @staticmethod
+    def _deduplicate_results(results: list[dict]) -> list[dict]:
+        unique: list[dict] = []
+        seen: set[str] = set()
+        for result in results:
+            metadata = result.get("metadata", {})
+            transaction_id = str(metadata.get("transaction_id", "")).strip()
+            key = transaction_id or str(result.get("content", ""))
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(result)
+        return unique
+
+    @staticmethod
+    def _sum_metadata(results: list[dict], field: str) -> float:
+        total = 0.0
+        for result in results:
+            value = result.get("metadata", {}).get(field, "0") or "0"
+            try:
+                total += float(value)
+            except (TypeError, ValueError):
+                continue
+        return total
 
     def _query_filters(self, query: str) -> dict[str, str]:
         normalized_query = self._normalize_query(query)

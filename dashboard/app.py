@@ -1,4 +1,11 @@
 ﻿
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import streamlit as st
 import pandas as pd
 import requests
@@ -461,6 +468,57 @@ if query_documents:
             st.error(f"RAG sorgu API hatası: {exc}")
         except (KeyError, ValueError, TypeError) as exc:
             st.error(f"RAG sorgu yanıtı hatalı: {exc}")
+
+
+# --------------------------------------------------
+# LOCAL AGENT AND HUMAN APPROVAL
+# --------------------------------------------------
+
+st.divider()
+st.subheader("Yerel Finans Agent'ı")
+agent_query = st.text_input(
+    "Agent isteği",
+    value="Seçilen tarih aralığının nakit akışını analiz et.",
+)
+run_agent = st.button("Agent ile analiz et", use_container_width=True)
+
+if run_agent:
+    try:
+        st.session_state["agent_result"] = api_post(
+            "/api/agent/cash-flow",
+            {
+                "query": agent_query,
+                "start_date": start_date.isoformat(),
+                "end_date": end_date.isoformat(),
+                "currency": currency,
+            },
+        )
+    except requests.RequestException as exc:
+        st.error(f"Agent API hatası: {exc}")
+
+agent_result = st.session_state.get("agent_result")
+if agent_result:
+    agent_state = agent_result.get("state", {})
+    if agent_state.get("response"):
+        st.info(agent_state["response"])
+    if agent_state.get("analysis") or agent_state.get("risk"):
+        reason_col, risk_col = st.columns(2)
+        with reason_col:
+            st.markdown("**Analiz verileri**")
+            st.json(agent_state.get("analysis", {}))
+        with risk_col:
+            st.markdown("**Risk kararı ve gerekçesi**")
+            st.json(agent_state.get("risk", {}))
+    if agent_result.get("approval_id"):
+        st.warning("Yüksek riskli sonuç için insan onayı gerekiyor.")
+        if st.button("Sonucu onayla", type="primary"):
+            try:
+                st.session_state["agent_result"] = api_post(
+                    f"/api/agent/approvals/{agent_result['approval_id']}"
+                )
+                st.rerun()
+            except requests.RequestException as exc:
+                st.error(f"Onay API hatası: {exc}")
 
 
 # --------------------------------------------------

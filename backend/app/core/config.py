@@ -1,4 +1,17 @@
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 import os
 from pathlib import Path
 
@@ -28,6 +41,13 @@ class Settings:
     )
     N8N_WEBHOOK_SECRET: str = os.getenv("N8N_WEBHOOK_SECRET", "")
 
+    # Local LLM
+    OLLAMA_BASE_URL: str = os.getenv(
+        "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
+    )
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2")
+    OLLAMA_TIMEOUT: float = float(os.getenv("OLLAMA_TIMEOUT", "60"))
+
     # Database - SQL Server
     DB_SERVER: str = os.getenv("DB_SERVER", "DESKTOP-SU9KRL2")
     DB_NAME: str = os.getenv("DB_NAME", "HazineAI")
@@ -49,6 +69,21 @@ class Settings:
     DB_CONNECTION_TIMEOUT: int = int(
         os.getenv("DB_CONNECTION_TIMEOUT", "30")
     )
+
+    # Local human-approval persistence
+    APPROVAL_STORE_PATH: str = os.getenv(
+        "APPROVAL_STORE_PATH", "data/approvals.sqlite3"
+    )
+    APPROVAL_STORE_BACKEND: str = os.getenv(
+        "APPROVAL_STORE_BACKEND", "sqlserver"
+    )
+    APPROVAL_STORE_TABLE: str = os.getenv(
+        "APPROVAL_STORE_TABLE", "agent_pending_approvals"
+    )
+
+    # Local-only MCP service
+    MCP_HOST: str = os.getenv("MCP_HOST", "127.0.0.1")
+    MCP_PORT: int = int(os.getenv("MCP_PORT", "8765"))
 
     # RAG document processing
     RAG_DOCUMENTS_PATH: str = os.getenv(

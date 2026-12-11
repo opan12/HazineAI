@@ -19,3 +19,5 @@ openpyxl
 requests
 pytest
 httpx
+langgraph>=1.0
+mcp[cli]>=2.0
