@@ -1,55 +1,73 @@
 # HazineAI
 
-HazineAI, nakit akışı verilerini API ve dashboard üzerinden sunan; CSV belgeleri üzerinde embedding, ChromaDB ve retrieval tabanlı RAG işlemleri gerçekleştiren bir treasury intelligence projesidir.
+HazineAI, SQL Server üzerindeki hazine verilerini analiz eden yerel bir treasury intelligence uygulamasıdır. FastAPI backend, Streamlit dashboard, Ollama, RAG ve kontrollü MCP araçları içerir.
 
-## Teknolojiler
+## Özellikler
 
-- Python 3.11
-- FastAPI
-- SQL Server
-- SQLAlchemy ORM/Core
-- Streamlit
-- Sentence Transformers
-- ChromaDB
-- n8n (opsiyonel TCMB veri akışı)
+- SQL Server üzerinden nakit akışı analizi
+- Finansal analiz ve risk agent'ları
+- Negatif nakit akışında insan onayı
+- Kalıcı onay kayıtları: `dbo.agent_pending_approvals`
+- Ollama `llama3.2` ile yerel LLM bağlantısı
+- CSV tabanlı embedding ve ChromaDB RAG
+- Tekrarlı RAG kayıtlarını temizleme ve finansal özet
+- Pydantic validation ve prompt injection guardrail
+- Yerel MCP server
+- Streamlit dashboard
 
 ## Mimari
 
-Proje Clean Architecture yaklaşımına göre katmanlanmıştır:
+```text
+Streamlit Dashboard :8501 -> FastAPI :8000 -> SQL Server HazineAI
+                                      -> Ollama :11434
+                                      -> ChromaDB RAG
+MCP Server :8765 (yalnızca 127.0.0.1)
+```
 
 ```text
-backend/app/
-├── domain/          # Entity ve repository sözleşmeleri
-├── application/     # Use case ve uygulama servisleri
-├── infrastructure/  # SQL Server, ChromaDB ve harici servisler
-├── presentation/    # FastAPI router ve Pydantic şemaları
-└── core/            # Ayarlar ve loglama
+backend/app/domain/          Domain entity ve repository sözleşmeleri
+backend/app/application/     Agent, service ve use case katmanı
+backend/app/infrastructure/  SQL Server, ChromaDB, Ollama ve MCP
+backend/app/presentation/    FastAPI router ve Pydantic şemaları
+dashboard/                   Streamlit arayüzü
+scripts/                     Yerel çalıştırma betikleri
+tests/unit/                  Unit testler
 ```
+
+## Gereksinimler
+
+- Windows
+- Python 3.11
+- SQL Server
+- `ODBC Driver 17 for SQL Server`
+- Ollama
 
 ## Kurulum
 
-Windows PowerShell:
-
 ```powershell
-cd C:\Users\Casper\Desktop\HazineAI
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
+cd C:\Users\Casper\Desktop\HazineAI_
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-`.env` içindeki SQL Server ayarlarını kendi ortamına göre düzenle. Gerçek secret değerlerini Git'e veya sohbet mesajlarına ekleme.
+Ollama modeli:
 
-SQL Server için ODBC Driver 17 veya uyumlu bir sürücü gerekir.
+```powershell
+$ollama = "C:\Users\Casper\AppData\Local\Programs\Ollama\ollama.exe"
+& $ollama pull llama3.2
+& $ollama list
+```
+
+Ollama zaten çalışıyorsa tekrar `ollama serve` çalıştırma. `bind` hatası servisin zaten açık olduğunu gösterir.
 
 ## Konfigürasyon
 
-Temel ayarlar [.env.example](.env.example) dosyasındadır:
+Temel ayarlar [`.env.example`](.env.example) dosyasındadır. Gerçek [`.env`](.env) dosyası commit edilmemelidir.
 
 ```env
-APP_NAME=HazineAI
-APP_VERSION=1.0.0
-
+API_BASE_URL=http://127.0.0.1:8000
 DB_SERVER=DESKTOP-SU9KRL2
 DB_NAME=HazineAI
 DB_DRIVER=ODBC Driver 17 for SQL Server
@@ -57,68 +75,78 @@ DB_TRUSTED_CONNECTION=yes
 DB_ENCRYPT=yes
 DB_TRUST_SERVER_CERTIFICATE=yes
 DB_CONNECTION_TIMEOUT=30
-
-RAG_DOCUMENTS_PATH=data/documents
-RAG_CHUNK_SIZE=800
-RAG_CHUNK_OVERLAP=120
-RAG_EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-RAG_COLLECTION_NAME=hazineai_cash_flow
-RAG_VECTOR_STORE_PATH=data/vector_store
-RAG_TOP_K=5
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.2
+OLLAMA_TIMEOUT=60
+APPROVAL_STORE_BACKEND=sqlserver
+APPROVAL_STORE_TABLE=agent_pending_approvals
+MCP_HOST=127.0.0.1
+MCP_PORT=8765
 ```
 
-TCMB ve n8n ayarları:
+## Çalıştırma
 
-```env
-TCMB_RATES_URL=https://www.tcmb.gov.tr/kurlar/today.xml
-N8N_WEBHOOK_SECRET=
-```
+### FastAPI
 
-## API'yi çalıştırma
-
-Proje kök dizininden:
+Bir PowerShell penceresinde:
 
 ```powershell
-python -m uvicorn backend.app.main:app --reload --port 8000
+.\scripts\run_local.ps1
 ```
 
-Dokümantasyon ve temel endpoint'ler:
+API: <http://127.0.0.1:8000>
 
-- Swagger: `http://127.0.0.1:8000/docs`
-- Health: `http://127.0.0.1:8000/health`
-- Cash flow: `GET /api/cash-flow/`
-- Exchange rates: `GET /api/exchange-rates/`
-- RAG indexing: `POST /api/rag/index/cash-flow`
-- RAG query: `POST /api/rag/query`
-- n8n TCMB webhook: `POST /api/integrations/n8n/tcmb-rates`
+Swagger: <http://127.0.0.1:8000/docs>
 
-Cash flow örneği:
+Health: <http://127.0.0.1:8000/health>
 
-```text
-/api/cash-flow/?start_date=2026-11-27&end_date=2026-12-02&currency=TRY
-```
+### Streamlit dashboard
 
-## Streamlit dashboard
-
-Önce FastAPI'yi başlat. Ayrı bir terminalde:
+İkinci PowerShell penceresinde:
 
 ```powershell
-python -m streamlit run dashboard/app.py --server.port 8502
+streamlit run dashboard\app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Dashboard: `http://localhost:8502`
+Dashboard: <http://127.0.0.1:8501>
 
 Dashboard özellikleri:
 
-- Nakit akışı özeti
-- Günlük nakit akışı grafiği
-- TCMB döviz kuru görünümü
-- CSV'yi yeniden indeksleme
+- Nakit akışı ve döviz kuru görüntüleme
+- CSV yeniden indeksleme
 - RAG sorgusu ve kaynak kayıtları
+- Yerel finans agent analizi
+- Risk gerekçesi görüntüleme
+- Yüksek riskli sonuçlarda insan onayı
 
-## CSV ve RAG pipeline
+### MCP server
 
-Varsayılan belge kaynağı:
+Üçüncü PowerShell penceresinde:
+
+```powershell
+.\scripts\run_mcp_local.ps1
+```
+
+MCP yalnızca `127.0.0.1:8765` üzerinde çalışır. Bu script grafik arayüz açmaz; MCP istemcilerinin bağlandığı yerel protokol sunucusudur.
+
+## Agent ve insan onayı
+
+```text
+İstek -> Guardrail -> SQL Server sorgusu -> Finansal analiz -> Risk analizi -> Gerekçeli yanıt
+```
+
+`net_cash_flow < 0` olduğunda risk `high` kabul edilir. API onay ID'si döndürür ve dashboard'da **Sonucu onayla** butonu görünür.
+
+```text
+POST /api/agent/cash-flow
+POST /api/agent/approvals/{approval_id}
+```
+
+Onay kayıtları SQL Server'daki `dbo.agent_pending_approvals` tablosunda tutulur. API yeniden başlasa da bekleyen onay kaybolmaz.
+
+## RAG
+
+Varsayılan CSV:
 
 ```text
 data/documents/cash_flow_transactions.csv
@@ -127,41 +155,28 @@ data/documents/cash_flow_transactions.csv
 Pipeline:
 
 ```text
-CSV
- ↓
-DocumentService
- ↓
-ChunkingService
- ↓
-EmbeddingService
- ↓
-ChromaStore
- ↓
-RagService
- ↓
-FastAPI / Streamlit
+CSV -> DocumentService -> ChunkingService -> EmbeddingService -> ChromaStore -> RagService
 ```
 
-CSV satırları belgeye dönüştürülür ve tarih, ay, kategori, alt kategori, işlem tipi ve finansal alanlar metadata olarak saklanır. Türkçe ay ve kategori ifadeleriyle metadata filtreleme desteklenir.
-
-İndeksleme:
+Dashboard'da önce **CSV'yi yeniden indeksle**, ardından **RAG ile ara** kullanılabilir.
 
 ```text
 POST /api/rag/index/cash-flow
+POST /api/rag/query
 ```
 
-Sorgu örneği:
+Örnek istek:
 
 ```json
 {
-  "query": "Ocak ayında müşteri tahsilatı ne kadar?",
+  "query": "müşteri tahsilat",
   "top_k": 5
 }
 ```
 
-Mevcut RAG retrieval ve yapılandırılmış özet cevap üretir. Harici bir LLM ile serbest biçimli cevap üretimi henüz zorunlu bir bileşen değildir.
+RAG aynı `transaction_id` kayıtlarını tekilleştirir ve benzer kayıtlar için toplam giriş, çıkış ve net nakit akışı özeti üretir.
 
-## SQL Server beklentisi
+## SQL Server tabloları
 
 Cash flow repository'si şu tabloyu bekler:
 
@@ -169,56 +184,23 @@ Cash flow repository'si şu tabloyu bekler:
 dbo.cash_transactions
 ```
 
-Beklenen kolonlar:
+Beklenen kolonlar: `transaction_date`, `currency`, `direction` (`IN`/`OUT`) ve `amount`.
 
-- `transaction_date`
-- `currency`
-- `direction` (`IN` veya `OUT`)
-- `amount`
-
-Repository sorgusu SQLAlchemy Core ile oluşturulur; Python içinde ham SQL metni kullanılmaz. Mevcut SQL Server bağlantı ayarları değiştirilmez.
-
-TCMB kurlarının yazıldığı tablo:
+İnsan onayı tablosu:
 
 ```text
-dbo.exchange_rates
+dbo.agent_pending_approvals
 ```
 
-## n8n entegrasyonu (opsiyonel)
-
-n8n, TCMB XML verisini alıp HazineAI webhook'una gönderebilir. Kurulum ayrıntıları [n8n/README.md](n8n/README.md) dosyasındadır.
-
-Endpoint:
-
-```text
-POST http://host.docker.internal:8000/api/integrations/n8n/tcmb-rates
-```
-
-Header:
-
-```text
-X-N8N-Webhook-Secret: <N8N_WEBHOOK_SECRET ile aynı değer>
-```
-
-n8n entegrasyonu kullanılmayacaksa `N8N_WEBHOOK_SECRET` boş bırakılabilir.
+SQL sorguları SQLAlchemy Core/ORM API ile oluşturulur.
 
 ## Testler
 
 ```powershell
-python -m pytest tests -q
+.\.venv\Scripts\python.exe -m pytest tests\unit -q
 ```
 
-Testler SQL Server'a bağlanmadan çalışır. Gerçek SQL Server entegrasyon testi için ayrı bir test ortamı ve güvenli bağlantı ayarları gerekir.
+Testler gerçek SQL Server'a veya Ollama'ya bağlanmadan çalışır. Son doğrulamada **29 unit test başarılıdır**.
 
 ## Güvenlik
 
-- `.env` dosyasını Git'e ekleme.
-- API anahtarlarını veya webhook secret'larını commit etme.
-- `data/` klasöründeki finansal verileri paylaşmadan önce maskele.
-- `data/vector_store/` yerel ChromaDB çıktısıdır; üretimde yedekleme ve erişim politikası belirle.
-- n8n webhook secret'ını yalnızca n8n ve HazineAI arasında paylaş.
-- Bu proje finansal karar veya gerçek hazine işlemleri için tek başına kullanılmamalıdır.
-
-
-
-<img width="1890" height="835" alt="image" src="https://github.com/user-attachments/assets/764c9171-7d23-4e70-9d93-78f147a0e22e" />
