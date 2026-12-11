@@ -201,6 +201,8 @@ SQL sorguları SQLAlchemy Core/ORM API ile oluşturulur.
 ```
 
 Testler gerçek SQL Server'a veya Ollama'ya bağlanmadan çalışır. Son doğrulamada **29 unit test başarılıdır**.
+<img width="1548" height="860" alt="image" src="https://github.com/user-attachments/assets/5bf4c1fd-ce26-412b-8665-144c33b7171c" />
+<img width="1162" height="757" alt="image" src="https://github.com/user-attachments/assets/d708b42d-3df0-4a48-9a68-7e3e97a97929" />
+<img width="1580" height="753" alt="image" src="https://github.com/user-attachments/assets/1e2e6a65-b2b9-4365-8226-546a360ab6c9" />
 
-## Güvenlik
 
